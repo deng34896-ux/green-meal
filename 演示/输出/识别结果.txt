@@ -1,0 +1,36 @@
+绿膳精灵 — 食材图片识别演示结果
+生成时间：2026-12-22 14:40:14
+
+### Cabbage_002.jpg（用时 0.56s）
+[信息] 图片: C:\Users\21508\Desktop\大计赛\作品主文件夹\演示\素材\Cabbage_002.jpg
+[信息] 模型: C:\Users\21508\Desktop\大计赛\作品主文件夹\作品部署\models\best.onnx
+[信息] 推理耗时 20.0 ms（CPU，约 50.0 FPS）
+[结果] 共检测到 5 个目标：
+- bergamot_pear      conf=0.876  bbox=(188, 94, 347, 311)
+- bergamot_pear      conf=0.809  bbox=(65, 50, 196, 224)
+- bergamot_pear      conf=0.670  bbox=(0, 0, 78, 137)
+- bergamot_pear      conf=0.594  bbox=(81, 0, 235, 55)
+- bergamot_pear      conf=0.361  bbox=(287, 0, 347, 98)
+[信息] 标注结果已保存: C:\Users\21508\Desktop\大计赛\作品主文件夹\演示\输出\识别标注图\Cabbage_002_标注.jpg
+
+### FRESH-14-_JPG.rf.327d663ee38dfef7cf113c826a4b8ea4.jpg（用时 0.55s）
+[信息] 图片: C:\Users\21508\Desktop\大计赛\作品主文件夹\演示\素材\FRESH-14-_JPG.rf.327d663ee38dfef7cf113c826a4b8ea4.jpg
+[信息] 模型: C:\Users\21508\Desktop\大计赛\作品主文件夹\作品部署\models\best.onnx
+[信息] 推理耗时 20.6 ms（CPU，约 48.6 FPS）
+[结果] 共检测到 2 个目标：
+- snow_pear          conf=0.867  bbox=(0, 8, 411, 414)
+- snow_pear          conf=0.298  bbox=(263, 0, 415, 205)
+[信息] 标注结果已保存: C:\Users\21508\Desktop\大计赛\作品主文件夹\演示\输出\识别标注图\FRESH-14-_JPG.rf.327d663ee38dfef7cf113c826a4b8ea4_标注.jpg
+
+### Golden-Delicious_002.jpg（用时 0.59s）
+[信息] 图片: C:\Users\21508\Desktop\大计赛\作品主文件夹\演示\素材\Golden-Delicious_002.jpg
+[信息] 模型: C:\Users\21508\Desktop\大计赛\作品主文件夹\作品部署\models\best.onnx
+[信息] 推理耗时 21.1 ms（CPU，约 47.5 FPS）
+[结果] 共检测到 6 个目标：
+- bergamot_pear      conf=0.711  bbox=(164, 200, 226, 264)
+- bergamot_pear      conf=0.690  bbox=(202, 277, 270, 350)
+- bergamot_pear      conf=0.651  bbox=(131, 272, 204, 338)
+- bergamot_pear      conf=0.559  bbox=(180, 125, 243, 188)
+- pineapple_ripe     conf=0.478  bbox=(23, 73, 58, 109)
+- bergamot_pear      conf=0.474  bbox=(135, 334, 211, 407)
+[信息] 标注结果已保存: C:\Users\21508\Desktop\大计赛\作品主文件夹\演示\输出\识别标注图\Golden-Delicious_002_标注.jpg

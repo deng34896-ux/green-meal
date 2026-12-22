@@ -1,0 +1,15 @@
+正在加载模型，请稍候...
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   9%|▊         | 25/290 [00:00<00:01, 242.75it/s]Loading weights:  17%|█▋        | 50/290 [00:00<00:01, 210.89it/s]Loading weights:  26%|██▌       | 74/290 [00:00<00:00, 218.73it/s]Loading weights:  33%|███▎      | 97/290 [00:00<00:00, 220.02it/s]Loading weights:  46%|████▌     | 133/290 [00:00<00:00, 254.36it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 506.92it/s]
+模型加载完成！（设备：cpu）
+
+Socket created successfully
+Socket bound to 127.0.0.1:8099
+Server listening on port 8099...
+Connection accepted from 127.0.0.1:59055
+[92m已识别食材库文件[0m
+Server: 已发送初始推荐（4 种食材）
+Client: 偏好 低糖、高纤维
+Client: UPDATE:番茄,西兰花,鸡胸肉
+Client: exit
+Client requested to exit. Closing connection.
+Server shutdown complete

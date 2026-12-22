@@ -6,6 +6,8 @@
 系统流程：**摄像头/图片 → 边缘端 ONNX 模型识别水果品类与品质 → 结合用户 BMI 与饮食偏好 → 本地 Qwen2.5-0.5B-Instruct 生成个性化菜谱**。
 原 RK3588 边缘板方案还包含 HX711 称重传感器、SQLite 食材库存与 PyQt5 界面（见文末"未随仓库运行的部分"）。
 
+> **一键演示**：`python 演示/run_demo.py all`（图片识别 / 营养师 CLI / 服务端对话），说明与已生成结果见 [`演示/演示指南.md`](演示/演示指南.md)。
+
 ---
 
 ## ✅ 本机实测可运行的功能
@@ -17,7 +19,7 @@
 | 命令行营养师（基础版） | `作品代码/cli/nutrition_assistant.py` | ✅ 实测通过（Qwen2.5-0.5B，CPU 约 15 token/s） |
 | 命令行营养师（BMI 版） | `作品代码/cli/nutrition_assistant_v2.py` | ✅ 实测通过 |
 | TCP 服务端 / 客户端 | `作品代码/server/server.py`、`client/client.py` | ✅ 实测通过 |
-| PyQt5 桌面端 | `作品代码/gui/main_window.py` | ❌ 缺少 `.ui` 与 `lib/` 依赖，暂不可运行 |
+| PyQt5 桌面端 | `作品代码/未启用_RKNN与硬件专属/gui/main_window.py` | ❌ 缺少 `.ui` 与 `lib/` 依赖，暂不可运行 |
 
 ---
 
@@ -32,7 +34,7 @@ pip install -r requirements.txt
 ### 1️⃣ 图片食材识别（最快，装完依赖即可跑）
 
 ```bash
-# 默认使用 data/samples 中的示例图与 作品部署/models/best.onnx
+# 默认使用 数据/samples 中的示例图与 作品部署/models/best.onnx
 python 作品代码/edge/edge_image.py
 
 # 指定图片 / 阈值 / 输出标注图
@@ -108,8 +110,9 @@ python 作品代码/client/client.py
 │   ├── edge/                     # 边缘端图片/视频识别（ONNX Runtime）
 │   ├── cli/                      # 命令行营养师（基础版 + BMI 版）
 │   ├── server/ 、client/         # TCP Socket 远程服务
-│   ├── gui/                      # PyQt5 桌面端源码（缺 .ui 与 lib/，见下）
-│   └── vision/                   # ONNX 导出 / 量化 / RKNN 转换脚本（参考）
+│   └── 未启用_RKNN与硬件专属/     # 不可在本机运行的模块
+│       ├── gui/                  # PyQt5 桌面端源码（缺 .ui 与 lib/）
+│       └── vision/               # ONNX 导出 / 量化 / RKNN 转换脚本（需 Python 3.6 + rknn-toolkit）
 ├── 作品部署/
 │   ├── models/                   # best.onnx、best.pt、best_yolo11*.rknn
 │   │   └── legacy/               # 历史遗留的 2 类（apple/meat）旧权重
@@ -121,6 +124,11 @@ python 作品代码/client/client.py
 ├── 训练结果/                     # 训练曲线、混淆矩阵、results.csv 等
 ├── 作品文档/                     # 设计文档、说明文档、报名表等 PDF
 ├── 作品演示/                     # 演示视频、PPT、截图（mp4/pptx 不纳入 git）
+├── 演示/                         # ✅ 可演示部分一键脚本、素材与实测结果
+│   ├── run_demo.py               # python 演示/run_demo.py all
+│   ├── 演示指南.md
+│   ├── 素材/                     # 3 张演示图片
+│   └── 输出/                     # 已生成：识别标注图、识别日志、菜谱、服务端对话
 ├── scripts/download_model.py     # 下载 Qwen2.5-0.5B-Instruct
 ├── requirements.txt
 └── models/                       # 运行时下载的大模型（不纳入 git）
@@ -140,8 +148,8 @@ python 作品代码/client/client.py
 
 ## 📌 未随仓库运行的部分
 
-- **PyQt5 GUI**：`main_window.py` 依赖的 `signin.ui`、`mainui.ui`、`lib/yolov5_rknn_detect.py`、`lib/yolov8detect.py`、`lib/serialServer.py`、`zuishuoguo.rknn` 均已丢失，且串口称重（HX711/COM3）与 RKNN NPU 推理需要真实硬件，本机无法复现。源码保留仅供查阅。
-- **RKNN 工具链**：`rknn-toolkit 1.7.5` 只有 Python 3.6 x86_64 的 wheel（原资料包约 330MB，未纳入仓库）；`vision/export_rknn.py` 等脚本需在 Python 3.6 环境运行。
+- **PyQt5 GUI**：`未启用_RKNN与硬件专属/gui/main_window.py` 依赖的 `signin.ui`、`mainui.ui`、`lib/yolov5_rknn_detect.py`、`lib/yolov8detect.py`、`lib/serialServer.py`、`zuishuoguo.rknn` 均已丢失，且串口称重（HX711/COM3）与 RKNN NPU 推理需要真实硬件，本机无法复现。源码保留仅供查阅。
+- **RKNN 工具链**：`rknn-toolkit 1.7.5` 只有 Python 3.6 x86_64 的 wheel（原资料包约 330MB，未纳入仓库）；`未启用_RKNN与硬件专属/vision/` 下的脚本需在 Python 3.6 环境运行。
 
 ## 📄 许可证
 
