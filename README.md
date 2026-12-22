@@ -84,6 +84,8 @@ python 作品代码/client/client.py
 
 跨机器访问时设置环境变量：服务端 `SERVER_HOST=0.0.0.0`，客户端 `SERVER_HOST=<服务器IP>`；端口用 `SERVER_PORT`。
 
+客户端指令：`偏好 低糖、高纤维` / `限制 无乳制品` / `UPDATE:番茄,土豆`（当前会话内扩充食材库，不改动项目自带数据文件）/ 直接输入食材名触发新推荐 / `exit` 退出。连接建立后服务端会先推一份推荐；`UPDATE` 的食材库修改只保存在内存中。
+
 ### 环境变量
 
 | 变量 | 默认值 | 说明 |
@@ -91,6 +93,7 @@ python 作品代码/client/client.py
 | `QWEN_MODEL_PATH` | `作品主文件夹/models/Qwen2.5-0.5B-Instruct` | 本地 Qwen 模型目录 |
 | `SERVER_HOST` | 服务端 `127.0.0.1` / 客户端 `127.0.0.1` | 监听或连接的地址 |
 | `SERVER_PORT` | `8080` | 监听或连接的端口 |
+| `MAX_NEW_TOKENS` | `900` | 服务端单次回复的最大生成 token 数 |
 
 所有默认路径由 `作品代码/config.py` 基于文件位置推导，**不再包含任何 `C:\Users\dengy\...` 这类硬编码路径**。
 
