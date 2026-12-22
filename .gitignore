@@ -1,0 +1,36 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+
+# 虚拟环境
+venv/
+env/
+.venv/
+.env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 系统
+Thumbs.db
+.DS_Store
+
+# 本地下载的大模型（约 1GB，自行运行 scripts/download_model.py 获取）
+/models/
+
+# 比赛演示大文件：体积大，不随 git 跟踪（本地保留）
+作品演示/*.mp4
+作品演示/*.pptx
+*.whl
+
+# 日志与本地产物
+*.log
+*.db

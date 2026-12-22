@@ -1,0 +1,17 @@
+# ==== 视觉识别（edge_image.py / edge_app.py）====
+numpy>=1.24
+onnxruntime>=1.16
+opencv-python>=4.8
+
+# ==== AI 营养师（cli / server / client）====
+torch>=2.2
+transformers>=4.40
+jieba>=0.42
+colorama>=0.4.6
+
+# ==== 可选：下载 Qwen2.5-0.5B-Instruct 模型（scripts/download_model.py）====
+modelscope>=1.15
+
+# ==== 仅 GUI 需要（当前仓库缺少配套 .ui 与 lib/，GUI 暂不可运行）====
+# PyQt5>=5.15
+# pyserial>=3.5
