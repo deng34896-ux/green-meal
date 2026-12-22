@@ -74,7 +74,7 @@ def demo_vision():
             cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace'
         )
         dt = time.time() - t
-        text = clean_text(proc.stdout + '\n' + proc.stderr).strip()
+        text = clean_text(proc.stdout + '\n' + proc.stderr).replace(ROOT, '作品主文件夹').strip()
         print(f'\n--- {name}（用时 {dt:.2f}s）')
         print(text)
         report.append(f'### {name}（用时 {dt:.2f}s）\n{text}\n')
