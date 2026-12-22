@@ -13,7 +13,6 @@ warnings.filterwarnings("ignore")
 jieba.setLogLevel(logging.ERROR)
 
 # 初始化配置：路径由 作品代码/config.py 统一提供，可用环境变量覆盖
-import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config import QWEN_MODEL_PATH, INGREDIENTS_FILE
 
@@ -23,6 +22,8 @@ seasonal_file = INGREDIENTS_FILE
 # 配置参数：默认只监听本机，跨机器访问时设置环境变量 SERVER_HOST=0.0.0.0
 HOST = os.environ.get('SERVER_HOST', '127.0.0.1')
 PORT = int(os.environ.get('SERVER_PORT', '8080'))
+BUFFER_SIZE = 4096
+MAX_NEW_TOKENS = int(os.environ.get('MAX_NEW_TOKENS', '900'))
 
 # 用户档案系统
 user_profile = {
@@ -53,6 +54,7 @@ system_prompt = """你是资深营养师，具备以下能力：
 3. 给出专业但易懂的建议"""
 messages = [{"role": "system", "content": system_prompt}]
 
+
 def load_seasonal_veggies(file_path: str) -> list:
     """加载食材数据库"""
     try:
@@ -76,9 +78,11 @@ def load_seasonal_veggies(file_path: str) -> list:
         print(f"\033[91m警告：{str(e)}，请检查食材库文件\033[0m")
         return []
 
+
 def get_all_veggies():
     """获取所有食材"""
     return load_seasonal_veggies(seasonal_file)
+
 
 def build_recipe_prompt(available_veggies) -> str:
     """构建智能食谱提示"""
@@ -98,6 +102,7 @@ def build_recipe_prompt(available_veggies) -> str:
 【烹饪步骤】家庭友好型做法（3-5步)
 【营养数据】热量和营养素占比
 【小贴士】1条实用建议"""
+
 
 def format_recipe(response: str) -> list:
     """增强型食谱格式化"""
@@ -122,6 +127,56 @@ def format_recipe(response: str) -> list:
                 sections[current_section] += line.strip() + "\n"
         recipes.append(sections)
     return recipes
+
+
+def generate_recommendation(available_veggies) -> str:
+    """让本地 Qwen 模型生成推荐，并整理为可直接发送的文本"""
+    recipe_prompt = build_recipe_prompt(available_veggies)
+    messages.append({"role": "user", "content": recipe_prompt})
+
+    text = tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=True
+    )
+    model_inputs = tokenizer([text], return_tensors="pt").to(model.device)
+
+    generated_ids = model.generate(
+        **model_inputs,
+        max_new_tokens=MAX_NEW_TOKENS,
+        temperature=0.7,
+        top_p=0.9,
+        repetition_penalty=1.1,
+        do_sample=True
+    )
+
+    response = tokenizer.decode(
+        generated_ids[0][model_inputs.input_ids.shape[-1]:],
+        skip_special_tokens=True
+    )
+    messages.append({"role": "assistant", "content": response})
+
+    formatted_recipes = format_recipe(response)
+    if not formatted_recipes:
+        # 模型没按【菜品】格式输出时，直接返回原文，避免客户端收到空结果
+        return "\n✨ 推荐的菜品做法 ✨\n" + response.strip() + "\n" + "-" * 60 + "\n"
+
+    server_response = "\n✨ 推荐的菜品做法 ✨\n"
+    for i, recipe in enumerate(formatted_recipes, start=1):
+        server_response += f"【菜品{i}】\n"
+        server_response += f"食材组合：\n{recipe['食材组合'].strip()}\n"
+        server_response += f"烹饪步骤：\n{recipe['烹饪步骤'].strip()}\n"
+        server_response += f"营养数据：\n{recipe['营养数据'].strip()}\n"
+        server_response += f"小贴士：\n{recipe['小贴士'].strip()}\n"
+        server_response += "-" * 60 + "\n"
+    return server_response
+
+
+def split_items(text: str) -> list:
+    """把“番茄,土豆、胡萝卜”拆成列表，去掉空项"""
+    items = [x.strip() for x in re.split(r"[,，、\s]+", text) if x.strip()]
+    return items
+
 
 def run_server():
     # 1. 创建TCP socket
@@ -154,51 +209,12 @@ def run_server():
 
     # 6. 通信循环
     try:
-        # 加载食材库
+        # 会话内食材库（修改只保留在内存中，不改动项目自带的数据文件）
         available_veggies = get_all_veggies()
 
-        # 构建提示并生成响应
-        recipe_prompt = build_recipe_prompt(available_veggies)
-        messages.append({"role": "user", "content": recipe_prompt})
-
-        text = tokenizer.apply_chat_template(
-            messages,
-            tokenize=False,
-            add_generation_prompt=True
-        )
-        model_inputs = tokenizer([text], return_tensors="pt").to(model.device)
-
-        generated_ids = model.generate(
-            **model_inputs,
-            max_new_tokens=1500,
-            temperature=0.7,
-            top_p=0.9,
-            repetition_penalty=1.1,
-            do_sample=True
-        )
-
-        response = tokenizer.decode(
-            generated_ids[0][model_inputs.input_ids.shape[-1]:],
-            skip_special_tokens=True
-        )
-
-        messages.append({"role": "assistant", "content": response})
-
-        # 格式化菜谱
-        formatted_recipes = format_recipe(response)
-
-        # 构建响应文本
-        server_response = "\n✨ 推荐的菜品做法 ✨\n"
-        for i, recipe in enumerate(formatted_recipes, start=1):
-            server_response += f"【菜品{i}】\n"
-            server_response += f"食材组合：\n{recipe['食材组合'].strip()}\n"
-            server_response += f"烹饪步骤：\n{recipe['烹饪步骤'].strip()}\n"
-            server_response += f"营养数据：\n{recipe['营养数据'].strip()}\n"
-            server_response += f"小贴士：\n{recipe['小贴士'].strip()}\n"
-            server_response += "-" * 60 + "\n"
-
-        # 发送回复给客户端
-        conn.sendall(server_response.encode('utf-8'))
+        # 连接建立后先推一份推荐
+        conn.sendall(generate_recommendation(available_veggies).encode('utf-8'))
+        print(f"Server: 已发送初始推荐（{len(available_veggies)} 种食材）")
 
         while True:
             # 接收客户端数据
@@ -207,72 +223,41 @@ def run_server():
                 print("Client disconnected")
                 break
 
-            client_msg1 = data.decode('utf-8')
-            print(f"Client: {client_msg1}")
-            if client_msg1.startswith("UPDATE:"):
-            # 格式示例: "UPDATE:番茄,土豆,胡萝卜"
-                new_ingredients = client_msg1[7:].split(',')
-                with open(seasonal_file, 'w', encoding='utf-8') as f:
-                    for item in new_ingredients:
-                        if item.strip():
-                            f.write(f"{item.strip()}\n")
-                conn.sendall("Server: 食材库已更新".encode('utf-8'))
+            client_msg = data.decode('utf-8', errors='replace').strip()
+            if not client_msg:
+                continue
+            print(f"Client: {client_msg}")
 
+            if client_msg.lower() in ('exit', 'quit'):
+                conn.sendall("Server: 再见，祝饮食健康！".encode('utf-8'))
+                print("Client requested to exit. Closing connection.")
+                break
 
-            # 更新食材库（如果客户端发送了新的食材）
-            if client_msg1:
-                with open(seasonal_file, 'a', encoding='utf-8') as f:
-                    f.write(client_msg + '\n')
-                available_veggies = get_all_veggies()
+            if client_msg.startswith("UPDATE:"):
+                # 格式示例: "UPDATE:番茄,土豆,胡萝卜"
+                new_items = split_items(client_msg[7:])
+                merged = list(dict.fromkeys(available_veggies + new_items))
+                available_veggies = merged
+                reply = f"Server: 食材库已更新，当前共 {len(available_veggies)} 种食材：{'、'.join(available_veggies)}"
+                conn.sendall(reply.encode('utf-8'))
+                continue
 
-                # 重新生成推荐
-                recipe_prompt = build_recipe_prompt(available_veggies)
-                messages.append({"role": "user", "content": recipe_prompt})
-
-                text = tokenizer.apply_chat_template(
-                    messages,
-                    tokenize=False,
-                    add_generation_prompt=True
-                )
-                model_inputs = tokenizer([text], return_tensors="pt").to(model.device)
-
-                generated_ids = model.generate(
-                    **model_inputs,
-                    max_new_tokens=1500,
-                    temperature=0.7,
-                    top_p=0.9,
-                    repetition_penalty=1.1,
-                    do_sample=True
-                )
-
-                response = tokenizer.decode(
-                    generated_ids[0][model_inputs.input_ids.shape[-1]:],
-                    skip_special_tokens=True
-                )
-
-                messages.append({"role": "assistant", "content": response})
-
-                # 格式化菜谱
-                formatted_recipes = format_recipe(response)
-
-                # 构建响应文本
-                server_response = "\n✨ 推荐的菜品做法 ✨\n"
-                for i, recipe in enumerate(formatted_recipes, start=1):
-                    server_response += f"【菜品{i}】\n"
-                    server_response += f"食材组合：\n{recipe['食材组合'].strip()}\n"
-                    server_response += f"烹饪步骤：\n{recipe['烹饪步骤'].strip()}\n"
-                    server_response += f"营养数据：\n{recipe['营养数据'].strip()}\n"
-                    server_response += f"小贴士：\n{recipe['小贴士'].strip()}\n"
-                    server_response += "-" * 60 + "\n"
-
-                # 发送回复给客户端
-                conn.sendall(server_response.encode('utf-8'))
-
-                # 检查退出命令
-                if client_msg.lower() == 'exit':
-                    print("Client requested to exit. Closing connection.")
+            # 指令：偏好/限制/喜欢，其余文本按补充食材处理
+            handled = False
+            for prefix, key in (("偏好", "needs"), ("限制", "restrictions"), ("喜欢", "needs")):
+                if client_msg.startswith(prefix):
+                    items = split_items(client_msg[len(prefix):].rstrip(":： "))
+                    user_profile[key] = list(dict.fromkeys(user_profile[key] + items))
+                    conn.sendall(f"Server: 已记录{prefix} -> {'、'.join(user_profile[key])}".encode('utf-8'))
+                    handled = True
                     break
+            if handled:
+                continue
 
+            extra = split_items(client_msg)
+            if extra:
+                available_veggies = list(dict.fromkeys(available_veggies + extra))
+            conn.sendall(generate_recommendation(available_veggies).encode('utf-8'))
 
     except KeyboardInterrupt:
         print("\nServer interrupted by user")
@@ -283,6 +268,7 @@ def run_server():
         conn.close()
         server_socket.close()
         print("Server shutdown complete")
+
 
 if __name__ == "__main__":
     run_server()
